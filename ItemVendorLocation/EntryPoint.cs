@@ -18,11 +18,11 @@ using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.ClientState.Keys;
 using Dalamud.Game.Gui.ContextMenu;
 using Dalamud.Game.Text;
+using ImGuiNET;
 using ItemInfo = ItemVendorLocation.Models.ItemInfo;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI;
-using Dalamud.Bindings.ImGui;
 
 namespace ItemVendorLocation;
 
@@ -78,14 +78,14 @@ public class EntryPoint : IDalamudPlugin
 
         _ = Service.CommandManager.AddHandler(_commandName, new(OnCommand)
         {
-            HelpMessage = "Displays the Item Vendor Location config window",
+            HelpMessage = "顯示物品販售位置設定視窗",
 
         });
     }
 
     private static unsafe void OnMiragePrismPrismItemDetailPreDraw(AddonEvent type, AddonArgs args)
     {
-        var addon = (AtkUnitBase*)args.Addon.Address;
+        var addon = (AtkUnitBase*)args.Addon;
         var componentNode = addon->GetComponentByNodeId(16);
         if (componentNode == null)
         {
@@ -94,12 +94,12 @@ public class EntryPoint : IDalamudPlugin
 
         var textNode = componentNode->GetTextNodeById(2)->GetAsAtkTextNode();
         var text = textNode->NodeText;
-        if (text.ToString().Contains("Shop Selling Price"))
+        if (text.ToString().Contains("Shop Selling Price") || text.ToString().Contains("商店販售價格"))
         {
             return;
         }
 
-        var uiModule = (UIModule*)Service.GameGui.GetUIModule().Address;
+        var uiModule = (UIModule*)Service.GameGui.GetUIModule();
         var agents = uiModule->GetAgentModule();
         var agent = (AgentMiragePrismPrismItemDetail*)agents->GetAgentByInternalId(AgentId.MiragePrismPrismItemDetail);
         var itemId = Utilities.CorrectItemId(agent->ItemId);
@@ -167,10 +167,10 @@ public class EntryPoint : IDalamudPlugin
             switch (items.Count)
             {
                 case 0:
-                    Utilities.OutputChatLine($" No items found for \"{args}\"");
+                    Utilities.OutputChatLine($" 找不到 \"{args}\" 的物品");
                     return;
                 case > 20:
-                    Utilities.OutputChatLine("You may want to refine your search");
+                    Utilities.OutputChatLine("您可能需要優化您的搜尋條件");
                     break;
             }
 
@@ -179,10 +179,10 @@ public class EntryPoint : IDalamudPlugin
             {
                 if (results == Service.Configuration.MaxSearchResults)
                 {
-                    Utilities.OutputChatLine($"Displayed {Service.Configuration.MaxSearchResults}/{items.Count} matches.");
+                    Utilities.OutputChatLine($"已顯示 {Service.Configuration.MaxSearchResults}/{items.Count} 个相符結果。");
                     if (items.Count > Service.Configuration.MaxSearchResults)
                     {
-                        Utilities.OutputChatLine("You may want to be more specific.");
+                        Utilities.OutputChatLine("您可能需要更具體的搜尋條件。");
                     }
 
                     break;
@@ -200,7 +200,7 @@ public class EntryPoint : IDalamudPlugin
 
             if (results == 0)
             {
-                Utilities.OutputChatLine($"No vendors found for \"{args}\"");
+                Utilities.OutputChatLine($"找不到 \"{args}\" 的販售NPC");
             }
         });
     }
@@ -257,7 +257,7 @@ public class EntryPoint : IDalamudPlugin
                 // Avoid modification for certain seasonal items with no Shop Selling Price line
                 if (colonIndex != -1)
                 {
-                    itemtooltip[ItemTooltipString.ShopSellingPrice] = string.Concat(origStr.TextValue.AsSpan(0, colonIndex), ": Special Vendor");
+                    itemtooltip[ItemTooltipString.ShopSellingPrice] = string.Concat(origStr.TextValue.AsSpan(0, colonIndex), ": 特殊商人");
                 }
 
                 return;
@@ -268,7 +268,7 @@ public class EntryPoint : IDalamudPlugin
                 return;
             case ItemType.CollectableExchange:
                 itemtooltip[ItemTooltipString.ShopSellingPrice] =
-                    string.Concat(origStr.TextValue.AsSpan(0, colonIndex), ": Collectables Exchange Reward");
+                    string.Concat(origStr.TextValue.AsSpan(0, colonIndex), ": 收藏品交換獎勵");
                 return;
         }
     }
@@ -285,7 +285,6 @@ public class EntryPoint : IDalamudPlugin
             Name = itemInfo.Name,
             Type = itemInfo.Type,
             NpcInfos = itemInfo.NpcInfos,
-            SpecialShopCategory = itemInfo.SpecialShopCategory,
         };
 
         filteredResults.ApplyFilters();
@@ -301,7 +300,7 @@ public class EntryPoint : IDalamudPlugin
         Service.VendorResultsUi.CollapsedCondition = ImGuiCond.Once;
         Service.HighlightObject.SetNpcInfo([.. item.NpcInfos]);
         Service.HighlightMenus.SetNpcInfo([.. item.NpcInfos]);
-        Service.HighlightMenus.SetItemInfo(item);
+        Service.HighlightMenus.SetItemName(item.Name);
     }
 
     private static void ShowSingleVendor(ItemInfo item)
@@ -314,23 +313,23 @@ public class EntryPoint : IDalamudPlugin
         }
         catch (InvalidOperationException)
         {
-            _ = sb.AddText("No NPCs with a location could be found for ");
+            _ = sb.AddText("找不到該物品的任何有位置資訊的 NPC： ");
             _ = sb.Append(SeString.CreateItemLink(item.Id, false));
             Utilities.OutputChatLine(sb.BuiltString);
             return;
         }
 
         _ = sb.Append(SeString.CreateItemLink(item.Id, false));
-        _ = sb.AddText(" can be purchased from ");
+        _ = sb.AddText(" 可購買於 ");
         _ = sb.AddUiForeground(Service.Configuration.NPCNameChatColor);
         _ = sb.AddText(vendor.Name);
         _ = sb.AddUiForegroundOff();
-        _ = sb.AddText(" at ");
+        _ = sb.AddText(" 在 ");
         _ = sb.Append(SeString.CreateMapLink(vendor.Location.TerritoryType, vendor.Location.MapId, vendor.Location.MapX, vendor.Location.MapY));
         Utilities.OutputChatLine(sb.BuiltString);
         Service.HighlightObject.SetNpcInfo([.. item.NpcInfos]);
         Service.HighlightMenus.SetNpcInfo([.. item.NpcInfos]);
-        Service.HighlightMenus.SetItemInfo(item);
+        Service.HighlightMenus.SetItemName(item.Name);
     }
 
     private static void ResultDisplayHandler(ItemInfo item)

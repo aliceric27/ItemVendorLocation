@@ -1,4 +1,5 @@
 ﻿using Dalamud.Interface.Windowing;
+using ImGuiNET;
 using System;
 using System.Numerics;
 using Dalamud.Interface.Components;
@@ -8,13 +9,12 @@ using Dalamud.Game.ClientState.Keys;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using Dalamud.Interface.Style;
 using Dalamud.Interface.Colors;
-using Dalamud.Bindings.ImGui;
 
 namespace ItemVendorLocation.GUI;
 
 public class SettingsWindow : Window
 {
-    public SettingsWindow() : base("Item Vendor Location Settings")
+    public SettingsWindow() : base("物品販售位置設定")
     {
         RespectCloseHotkey = true;
 
@@ -32,90 +32,93 @@ public class SettingsWindow : Window
             Service.Configuration.BuildDebugVendorInfo = num;
             Service.Configuration.Save();
         }
-        if (ImGui.Button("Build Debug Vendor Info"))
+        if (ImGui.Button("建立除錯販售資訊"))
         {
             Service.Plugin.ItemLookup.BuildDebugVendorInfo((uint)num);
         }
         ImGui.SameLine();
-        if (ImGui.Button("Build NPC location"))
+        if (ImGui.Button("建立 NPC 位置"))
         {
             Service.Plugin.ItemLookup.BuildDebugNpcLocation((uint)num);
         }
 #endif
         var filterDuplicates = Service.Configuration.FilterDuplicates;
-        if (ImGui.Checkbox("Filter Duplicates", ref filterDuplicates))
+
+        if (ImGui.Checkbox("過濾重複結果", ref filterDuplicates))
         {
             Service.Configuration.FilterDuplicates = filterDuplicates;
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"If checked, will filter duplicate vendors by location");
+        ImGuiComponents.HelpMarker(@"若勾選，將依據位置過濾重複的販售NPC");
 
         var filterGCResults = Service.Configuration.FilterGCResults;
-        if (ImGui.Checkbox("Filter GC Results", ref filterGCResults))
+
+        if (ImGui.Checkbox("過濾軍團結果", ref filterGCResults))
         {
             Service.Configuration.FilterGCResults = filterGCResults;
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"If checked, will only show your own GC vendor");
+        ImGuiComponents.HelpMarker(@"若勾選，只顯示自己所屬軍團的補給官");
 
         var filterNPCsWithNoLocation = Service.Configuration.FilterNPCsWithNoLocation;
-        if (ImGui.Checkbox("Filter Results With No Location", ref filterNPCsWithNoLocation))
+
+        if (ImGui.Checkbox("過濾無位置的結果", ref filterNPCsWithNoLocation))
         {
             Service.Configuration.FilterNPCsWithNoLocation = filterNPCsWithNoLocation;
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"If checked, will only show npcs with a location");
+        ImGuiComponents.HelpMarker(@"若勾選，只顯示有位置資訊的 NPC");
 
         var showShopName = Service.Configuration.ShowShopName;
-        if (ImGui.Checkbox("Show Shop Info", ref showShopName))
+
+        if (ImGui.Checkbox("顯示商店資訊", ref showShopName))
         {
             Service.Configuration.ShowShopName = showShopName;
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"If checked, will show shop name info e.g. 'Purchase Disciple of Magic Gear - Purchase Gear (Lv. 20-29)'");
+        ImGuiComponents.HelpMarker(@"若勾選，將顯示商店名稱資訊，例如「購買魔法導師裝備 - 購買裝備 (Lv. 20-29)」");
 
         var highlightSelectedNpc = Service.Configuration.HighlightSelectedNpc;
-        if (ImGui.Checkbox("Highlight selected npc", ref highlightSelectedNpc))
+
+        if (ImGui.Checkbox("高亮顯示選取的 NPC", ref highlightSelectedNpc))
         {
             Service.Configuration.HighlightSelectedNpc = highlightSelectedNpc;
             Service.Framework.Run(() => Service.HighlightObject.ToggleHighlight(highlightSelectedNpc));
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"If checked, will highlight npcs that sell last item searched for once they are visible on-screen");
+        ImGuiComponents.HelpMarker(@"若勾選，當搜尋的物品販售 NPC 出現在螢幕上時，將高亮顯示該 NPC");
         ImGui.SameLine();
         var highlightColorNames = Enum.GetNames<ObjectHighlightColor>();
         var highlightColorValues = Enum.GetValues<ObjectHighlightColor>();
         var selectedHighlightColor = Array.IndexOf(highlightColorValues, Service.Configuration.HighlightColor);
         ImGui.SetNextItemWidth(150f);
-        if (ImGui.Combo("Highlight Color", ref selectedHighlightColor, highlightColorNames, highlightColorNames.Length))
+        if (ImGui.Combo("高亮顏色", ref selectedHighlightColor, highlightColorNames, highlightColorNames.Length))
         {
             Service.Configuration.HighlightColor = (ObjectHighlightColor)selectedHighlightColor;
             Service.Configuration.Save();
         }
 
         var highlightMenuSelections = Service.Configuration.HighlightMenuSelections;
-        if (ImGui.Checkbox("Highlight menu selections", ref highlightMenuSelections))
+
+        if (ImGui.Checkbox("高亮選單選項", ref highlightMenuSelections))
         {
             Service.Configuration.HighlightMenuSelections = highlightMenuSelections;
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"If checked, will highlight menu selections so items are easier to find.
+        ImGuiComponents.HelpMarker(@"若勾選，將高亮選單中的選項，以便更容易找到物品。
 
-NOTE: If you search for another item that is sold by a vendor whose menu you already have open, this
-will cause both the previous item and the new item to be highlighted. I could fix this, but the only way I
-know how is to redraw every non-highlighted item with the original color. The highlighting occurs every
-frame, and I'm not willing to add another loop per frame for this use case which I think is stupid.");
+注意：若您在已開啟選單時搜尋該 NPC 販售的其他物品，可能會導致多個物品同時高亮。");
         ImGui.SameLine();
         // this part seems dumb to me, but it works
         var selectedShopHighlightColor = Service.Configuration.ShopHighlightColor;
         ImGui.SetNextItemWidth(150f);
-        selectedShopHighlightColor = ImGuiComponents.ColorPickerWithPalette(1, "Highlight Color", selectedShopHighlightColor, ImGuiColorEditFlags.NoAlpha);
+        selectedShopHighlightColor = ImGuiComponents.ColorPickerWithPalette(1, "高亮顏色", selectedShopHighlightColor, ImGuiColorEditFlags.NoAlpha);
         if (selectedShopHighlightColor != Service.Configuration.ShopHighlightColor)
         {
             Service.Configuration.ShopHighlightColor = selectedShopHighlightColor;
@@ -124,7 +127,7 @@ frame, and I'm not willing to add another loop per frame for this use case which
 
         ImGui.SetNextItemWidth(200f);
         int maxSearchResults = Service.Configuration.MaxSearchResults;
-        if (ImGui.InputInt("Max Search Results", ref maxSearchResults))
+        if (ImGui.InputInt("最大搜尋結果數", ref maxSearchResults))
         {
             if (maxSearchResults is <= 50 and >= 1)
             {
@@ -133,31 +136,31 @@ frame, and I'm not willing to add another loop per frame for this use case which
             }
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"The max number of search results when using the text command to prevent chat spam.
+        ImGuiComponents.HelpMarker(@"使用文字指令時的最大搜尋結果數量，以防止洗頻。
 
-Max allowable is 50.");
+最大允許值為 50。");
 
         var resultsViewTypeNames = Enum.GetNames<ResultsViewType>();
         var resultsViewTypeValues = Enum.GetValues<ResultsViewType>();
         var selectedResultsViewType = Array.IndexOf(resultsViewTypeValues, Service.Configuration.ResultsViewType);
         ImGui.SetNextItemWidth(200f);
-        if (ImGui.Combo("Results View Type", ref selectedResultsViewType, resultsViewTypeNames, resultsViewTypeNames.Length))
+        if (ImGui.Combo("結果顯示方式", ref selectedResultsViewType, resultsViewTypeNames, resultsViewTypeNames.Length))
         {
             Service.Configuration.ResultsViewType = resultsViewTypeValues[selectedResultsViewType];
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"How the plugin displays vendor location results.
+        ImGuiComponents.HelpMarker(@"插件顯示販售位置結果的方式。
 
-Single will pick the first result and print it to your chat window.
+「單一」將選取第一個結果並顯示在聊天視窗中。
 
-Multiple will display the results in a popup window. If you leave it as this the plugin will function as it did before with no changes.");
+「多重」將在彈出視窗中顯示結果。如果保留此設定，插件將像以前一樣運作，沒有變化。");
 
         var uiColors = Service.DataManager.GetExcelSheet<UIColor>().DistinctBy(i => i.ClassicFF).ToList();
         int npcNameChatColor = Service.Configuration.NPCNameChatColor;
         ImGui.SetNextItemWidth(200f);
         // my lame way to allow selection of colors as defined in the UIColor sheet
-        if (ImGui.BeginCombo("NPC Name Text Color", ""))
+        if (ImGui.BeginCombo("NPC 名稱文字顏色", ""))
         {
             foreach (var color in uiColors)
             {
@@ -183,7 +186,7 @@ Multiple will display the results in a popup window. If you leave it as this the
             ImGui.EndCombo();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"The chat text color of the NPC name when searching via /pvendor.");
+        ImGuiComponents.HelpMarker(@"使用 /pvendor 搜尋時，NPC 名稱的聊天文字顏色。");
 
         var keyNames = Service.KeyState.GetValidVirtualKeys().Select(i => i.GetFancyName()).ToArray();
         keyNames = [.. keyNames.Prepend("None")];
@@ -191,12 +194,12 @@ Multiple will display the results in a popup window. If you leave it as this the
         keyValues = [.. keyValues.Prepend(VirtualKey.NO_KEY)];
         var selectedKey = Array.IndexOf(keyValues, Service.Configuration.SearchDisplayModifier);
         ImGui.SetNextItemWidth(200f);
-        if (ImGui.Combo("Results View Type Modifier", ref selectedKey, keyNames, keyNames.Length))
+        if (ImGui.Combo("結果顯示方式修飾鍵", ref selectedKey, keyNames, keyNames.Length))
         {
             Service.Configuration.SearchDisplayModifier = keyValues[selectedKey];
             Service.Configuration.Save();
         }
         ImGui.SameLine();
-        ImGuiComponents.HelpMarker(@"Changes the Results View Type when held.");
+        ImGuiComponents.HelpMarker(@"按住時更改結果顯示方式。");
     }
 }

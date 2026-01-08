@@ -16,7 +16,7 @@ namespace ItemVendorLocation;
 internal class HighlightMenus : IDisposable
 {
     private NpcInfo[] _npcInfo = [];
-    private ItemInfo? _itemInfo = null;
+    private string _itemName = string.Empty;
 
     public HighlightMenus()
     {
@@ -47,8 +47,14 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
+        //var agent = (AgentShop*)Service.GameGui.FindAgentInterface(shopAddonPtr);
+        //if (agent != null)
+        //{
+        //    var test = agent->EventReceiver;
+        //    var test2 = (AtkModuleInterface*)test;
+        //}
 
-        var shopAddon = (AtkUnitBase*)shopAddonPtr.Address;
+        var shopAddon = (AtkUnitBase*)shopAddonPtr;
 
         var itemList = (AtkComponentList*)shopAddon->GetComponentByNodeId(16);
 
@@ -72,7 +78,7 @@ internal class HighlightMenus : IDisposable
             // is foolproof, but it's good enough for now. I'm trying to figure out if I can use the agent for exact name
             // matches, but what I'm seeing doesn't quite match up with what I see in CS. So until I figure that out, I'm
             // going with this.
-            if (string.Equals(_itemInfo?.Name, itemName))
+            if (string.Equals(_itemName, itemName))
             {
                 // if we ever find an exact match, that must be it, so highlight it and return.
                 text->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
@@ -81,7 +87,7 @@ internal class HighlightMenus : IDisposable
             }
             else if (itemName.EndsWith("..."))
             {
-                if (_itemInfo?.Name.StartsWith(itemName.TrimEnd('.')))
+                if (_itemName.StartsWith(itemName.TrimEnd('.')))
                 {
                     bestMatchIndex = index;
                 }
@@ -108,7 +114,7 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
-        var selectIconStringAddon = (AtkUnitBase*)selectIconStringAddonPtr.Address;
+        var selectIconStringAddon = (AtkUnitBase*)selectIconStringAddonPtr;
 
         var componentList = selectIconStringAddon->GetComponentListById(3);
 
@@ -153,7 +159,7 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
-        var selectIconStringAddon = (AtkUnitBase*)selectIconStringAddonPtr.Address;
+        var selectIconStringAddon = (AtkUnitBase*)selectIconStringAddonPtr;
 
         var componentList = selectIconStringAddon->GetComponentListById(3);
 
@@ -198,7 +204,7 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
-        var inclusionShopAddon = (AtkUnitBase*)inclusionShopAddonPtr.Address;
+        var inclusionShopAddon = (AtkUnitBase*)inclusionShopAddonPtr;
 
         var category = (AtkComponentDropDownList*)inclusionShopAddon->GetComponentByNodeId(7);
         var subcategory = (AtkComponentDropDownList*)inclusionShopAddon->GetComponentByNodeId(9);
@@ -280,7 +286,7 @@ internal class HighlightMenus : IDisposable
                 continue;
             }
             var itemName = ((ReadOnlySeStringSpan)text->NodeText.AsSpan()).ExtractText();
-            if (itemName == _itemInfo?.Name)
+            if (itemName == _itemName)
             {
                 text->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
                 // strangely, it doesn't seem like the list gets its color updated until we set the text below
@@ -299,43 +305,9 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
-        var shopExchangeCurrencyAddon = (AtkUnitBase*)shopExchangeCurrencyAddonPtr.Address;
+        var shopExchangeCurrencyAddon = (AtkUnitBase*)shopExchangeCurrencyAddonPtr;
 
-
-        // highlight tab
-        var tabs = (AtkResNode*)shopExchangeCurrencyAddon->GetNodeById(7);
-
-        if (tabs != null)
-        {
-            AtkResNode* othersTab = tabs->ChildNode;
-            AtkResNode* accessoriesTab = othersTab->PrevSiblingNode;
-            AtkResNode* armorTab = accessoriesTab->PrevSiblingNode;
-            AtkResNode* weaponsTab = armorTab->PrevSiblingNode;
-            if (othersTab != null && _itemInfo?.SpecialShopCategory == 4)
-            {
-                othersTab->GetAsAtkComponentRadioButton()->GetTextNodeById(2)->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
-            }
-            if (accessoriesTab != null && _itemInfo?.SpecialShopCategory == 3)
-            {
-                accessoriesTab->GetAsAtkComponentRadioButton()->GetTextNodeById(2)->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
-            }
-            if (armorTab != null && _itemInfo?.SpecialShopCategory == 2)
-            {
-                armorTab->GetAsAtkComponentRadioButton()->GetTextNodeById(2)->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
-            }
-            if (weaponsTab != null && _itemInfo?.SpecialShopCategory == 1)
-            {
-                weaponsTab->GetAsAtkComponentRadioButton()->GetTextNodeById(2)->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
-            }
-        }
-
-        // highlight item in list
         var itemList = (AtkComponentTreeList*)shopExchangeCurrencyAddon->GetComponentByNodeId(19);
-
-        if (itemList == null)
-        {
-            itemList = (AtkComponentTreeList*)shopExchangeCurrencyAddon->GetComponentByNodeId(20);
-        }
 
         if (itemList == null)
         {
@@ -359,7 +331,7 @@ internal class HighlightMenus : IDisposable
                 continue;
             }
             var itemName = ((ReadOnlySeStringSpan)text->NodeText.AsSpan()).ExtractText();
-            if (itemName == _itemInfo?.Name)
+            if (itemName == _itemName)
             {
                 text->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
                 // strangely, it doesn't seem like the list gets its color updated until we set the text below
@@ -378,7 +350,7 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
-        var shopExchangeItemAddon = (AtkUnitBase*)shopExchangeItemAddonPtr.Address;
+        var shopExchangeItemAddon = (AtkUnitBase*)shopExchangeItemAddonPtr;
 
         var itemList = (AtkComponentTreeList*)shopExchangeItemAddon->GetComponentByNodeId(19);
 
@@ -400,7 +372,7 @@ internal class HighlightMenus : IDisposable
                 continue;
             }
             var itemName = ((ReadOnlySeStringSpan)text->NodeText.AsSpan()).ExtractText();
-            if (itemName == _itemInfo?.Name)
+            if (itemName == _itemName)
             {
                 text->TextColor = Dalamud.Utility.Numerics.VectorExtensions.ToByteColor(Service.Configuration.ShopHighlightColor);
                 // strangely, it doesn't seem like the list gets its color updated until we set the text below
@@ -419,7 +391,7 @@ internal class HighlightMenus : IDisposable
             return;
         }
 
-        var collectablesShopAddon = (AtkUnitBase*)collectablesShopAddonPtr.Address;
+        var collectablesShopAddon = (AtkUnitBase*)collectablesShopAddonPtr;
 
         try
         {
@@ -523,9 +495,9 @@ internal class HighlightMenus : IDisposable
         _npcInfo = npcInfos;
     }
 
-    public void SetItemInfo(ItemInfo item)
+    public void SetItemName(string itemName)
     {
-        _itemInfo = item;
+        _itemName = itemName;
     }
 
     public void Dispose()

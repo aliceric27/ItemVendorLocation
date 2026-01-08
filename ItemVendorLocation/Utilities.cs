@@ -117,7 +117,7 @@ internal class Utilities
             }
             case "RecipeTree" or "RecipeMaterialList":
             {
-                var uiModule = (UIModule*)Service.GameGui.GetUIModule().Address;
+                var uiModule = (UIModule*)Service.GameGui.GetUIModule();
                 var agents = uiModule->GetAgentModule();
                 var agent = agents->GetAgentByInternalId(AgentId.RecipeItemContext);
                 // sig: 89 51 ? 48 8B D9 48 8B 49 ? 4D 8B F9 (offset is still the same in dt benchmark)
@@ -176,7 +176,7 @@ internal class Utilities
             }
             case "MiragePrismPrismBoxCrystallize":
                 {
-                    var uiModule = (UIModule*)Service.GameGui.GetUIModule().Address;
+                    var uiModule = (UIModule*)Service.GameGui.GetUIModule();
                     var agents = uiModule->GetAgentModule();
                     var agent = (AgentMiragePrismPrismBox*)agents->GetAgentByInternalId(AgentId.MiragePrismPrismBox);
                     itemId = CorrectItemId(agent->Data->TempContextItem.ItemId);
@@ -211,14 +211,14 @@ internal class Utilities
 
         if (itemInfo == null)
         {
-            return "Shop Selling Price: None";
+            return "商店販售價格: 無";
         }
 
         switch (itemInfo.Type)
         {
             case ItemType.GilShop:
                 var costStr = itemInfo.NpcInfos[0].Costs[0].Item1.ToString();
-                return $"Shop Selling Price: {costStr}";
+                return $"商店販售價格: {costStr}";
             case ItemType.GcShop:
                 var npcInfos = itemInfo.NpcInfos;
                 var playerGC = UIState.Instance()->PlayerState.GrandCompany;
@@ -233,17 +233,17 @@ internal class Utilities
 
                 costStr = $"{info.Costs[0].Item2} x{info.Costs[0].Item1}";
 
-                return $"Shop Selling Price: {costStr}";
+                return $"商店販售價格: {costStr}";
             case ItemType.SpecialShop:
-                return "Shop Selling Price: Special Shop";
+                return "商店販售價格: 特殊商店";
             case ItemType.FcShop:
                 info = itemInfo.NpcInfos.First();
                 costStr = $"FC Credits x{info.Costs[0].Item1}";
-                return $"Shop Selling Price: {costStr}";
+                return $"商店販售價格: {costStr}";
             case ItemType.CollectableExchange:
-                return $"Shop Selling Price: Collectables Exchange Reward";
+                return $"商店販售價格: 收藏品交換獎勵";
             default:
-                return "Shop Selling Price: None";
+                return "商店販售價格: 無";
         }
 
     }
@@ -252,17 +252,9 @@ internal class Utilities
     {
         var tomestonesItemSheet = Service.DataManager.GetExcelSheet<TomestonesItem>();
         var itemSheet = Service.DataManager.GetExcelSheet<Item>();
-        var useCurrencyType = specialShop.UseCurrencyType;
-
-        // hack for Quinnana's special shops (ex. Select Ironwood Lumber)
-        if (specialShop.RowId is 1770637 or 1770638)
-        {
-            useCurrencyType = 16;
-        }
-
         return itemId is >= 8 or 0
             ? itemSheet.GetRow(itemId)
-            : useCurrencyType switch
+            : specialShop.UseCurrencyType switch
             {
                 16 => itemSheet.GetRow((uint)Dictionaries.Currencies[itemId]),
                 8 => itemSheet.GetRow(1),
