@@ -58,6 +58,11 @@ internal class HighlightMenus : IDisposable
 
         var itemList = (AtkComponentList*)shopAddon->GetComponentByNodeId(16);
 
+        if (itemList == null)
+        {
+            return;
+        }
+
         var bestMatchIndex = uint.MaxValue;
 
         foreach (uint index in Enumerable.Range(0, itemList->ListLength))
